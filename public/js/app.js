@@ -222,6 +222,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initModalEvents();
   updateFavoriteBadge();
   loadFacets();
+  loadPopularSearches();
+  loadQuickRecommendations();
   loadAllDestinations().then(() => {
     initHeroShowcase();
     initNearbyRecommendations();
@@ -493,27 +495,36 @@ window.filterByRegion = function (regionName) {
 };
 
 // DAFTAR PENCARIAN PALING SERING DICARI & REKOMENDASI PENCARIAN
+let LIVE_SEARCH_STATS = null;
+
 const POPULAR_SEARCH_PRESETS = [
   {
     query: "snorkeling pemula budget 250rb ada alat",
-    title: "Snorkeling Pemula &le; 250rb (Sewa Alat)",
+    title: "Snorkeling Pemula ≤ 250rb (Sewa Alat)",
     category: "Paling Populer",
     icon: "",
     sub: "Inferensi otomatis tingkat pemula, filter budget, dan kelengkapan alat"
   },
   {
-    query: "pantai pasir putih di Bali dan Lombok",
-    title: "Pantai Pasir Putih Bali & Lombok",
+    query: "snorkeling di Bali",
+    title: "Snorkeling di Bali",
     category: "Paling Populer",
     icon: "",
-    sub: "Spot pantai pasir putih terpopuler untuk santai & foto"
+    sub: "Spot snorkeling & pantai populer di perairan Bali"
   },
   {
-    query: "spot diving mahir sewa bcd dan tabung scuba",
-    title: "Diving Mahir + Sewa BCD & Tabung Scuba",
+    query: "wisata murah di Jawa",
+    title: "Wisata Maritim Murah di Jawa",
     category: "Paling Populer",
     icon: "",
-    sub: "Spot laut dalam dengan sertifikasi & peralatan lengkap"
+    sub: "Destinasi bahari hemat di bawah 100rb di wilayah Jawa"
+  },
+  {
+    query: "Raja Ampat",
+    title: "Pulau Eksotis Raja Ampat",
+    category: "Paling Populer",
+    icon: "",
+    sub: "Gugusan pulau karst, laguna & perairan jernih Papua"
   },
   {
     query: "surfing pemula sewa papan selancar",
@@ -523,36 +534,29 @@ const POPULAR_SEARCH_PRESETS = [
     sub: "Ombak ramah pemula dan penyewaan papan surfing"
   },
   {
-    query: "pulau eksotis hidden gem di Raja Ampat",
-    title: "Pulau Eksotis Hidden Gem Raja Ampat",
-    category: "Rekomendasi",
+    query: "spot diving mahir sewa bcd dan tabung scuba",
+    title: "Diving Mahir + Sewa BCD & Tabung Scuba",
+    category: "Paling Populer",
     icon: "",
-    sub: "Danau karst, gugusan pulau karang & perairan jernih"
+    sub: "Spot laut dalam dengan sertifikasi & peralatan lengkap"
   },
   {
-    query: "wisata bahari keluarga murah di Jawa",
-    title: "Wisata Bahari Keluarga Murah di Jawa",
+    query: "Labuan Bajo",
+    title: "Labuan Bajo & Sekitarnya",
     category: "Rekomendasi",
     icon: "",
-    sub: "Tiket terjangkau di bawah 50rb ramah anak & fasilitas lengkap"
+    sub: "Gerbang wisata maritim ikonik Nusa Tenggara Timur"
   },
   {
-    query: "sunset dan kano di Labuan Bajo",
-    title: "Sunset & Kano Kayak Labuan Bajo",
-    category: "Rekomendasi",
-    icon: "",
-    sub: "Pemandangan matahari terbenam dan petualangan kano teluk"
-  },
-  {
-    query: "snorkeling terumbu karang di Bunaken",
-    title: "Snorkeling Terumbu Karang Bunaken",
+    query: "Bunaken",
+    title: "Taman Laut Bunaken",
     category: "Rekomendasi",
     icon: "",
     sub: "Taman laut legendaris dengan keanekaragaman biota laut"
   },
   {
-    query: "pantai pasir timbul Ngurtafur Maluku",
-    title: "Pantai Pasir Timbul Ngurtafur Maluku",
+    query: "Ngurtafur",
+    title: "Pantai Pasir Timbul Ngurtafur",
     category: "Hidden Gem",
     icon: "",
     sub: "Hamparan pasir putih memanjang 2 km membelah lautan"
@@ -565,6 +569,235 @@ const POPULAR_SEARCH_PRESETS = [
     sub: "Tiket masuk Rp0 tanpa biaya retribusi"
   }
 ];
+
+async function loadPopularSearches() {
+  try {
+    const res = await fetch(`/api/search-stats?limit=6&_v=${Date.now()}`);
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (!res.ok || !ct.includes('application/json')) {
+      throw new Error('Endpoint /api/search-stats belum mengembalikan JSON');
+    }
+    const stats = await res.json();
+    LIVE_SEARCH_STATS = stats;
+    renderPopularSearches(stats);
+  } catch (err) {
+    console.warn('Gagal memuat statistik pencarian populer, memakai data lokal:', err.message);
+    if (!LIVE_SEARCH_STATS) {
+      const seedCounts = [18, 15, 13, 11, 9, 7];
+      const total = seedCounts.reduce((a, b) => a + b, 0);
+      const items = POPULAR_SEARCH_PRESETS.slice(0, 6).map((p, idx) => ({
+        rank: idx + 1,
+        key: p.query.toLowerCase(),
+        query: p.query,
+        label: p.title,
+        count: seedCounts[idx] || 5,
+        percentage: Math.round(((seedCounts[idx] || 5) / total) * 1000) / 10
+      }));
+      LIVE_SEARCH_STATS = {
+        totalSearches: total,
+        uniqueQueries: items.length,
+        topSearches: items,
+        distribution: items
+      };
+    }
+    renderPopularSearches(LIVE_SEARCH_STATS);
+  }
+}
+
+function renderPopularSearches(stats) {
+  if (!stats) return;
+  const listEl = document.getElementById('popular-searches-list');
+  const distBarsEl = document.getElementById('search-dist-bars');
+  const distTotalEl = document.getElementById('search-dist-total');
+
+  const topItems = Array.isArray(stats.topSearches) ? stats.topSearches : [];
+  if (listEl && topItems.length > 0) {
+    listEl.innerHTML = topItems.map((item) => `
+      <button type="button" class="trending-tag popular-badge" data-q="${escapeHtml(item.query)}" title="${escapeHtml(item.query)} (${item.count}x dicari · ${item.percentage}%)">
+        <span class="popular-tag-label">${escapeHtml(item.label || item.query)}</span>
+        <span class="popular-count-pill">${item.count}x</span>
+      </button>
+    `).join('');
+
+    listEl.querySelectorAll('.trending-tag[data-q]').forEach((tag) => {
+      tag.addEventListener('click', () => {
+        applySearchQuery(tag.dataset.q);
+      });
+    });
+  }
+
+  if (distTotalEl) {
+    distTotalEl.textContent = `${Number(stats.totalSearches || 0).toLocaleString('id-ID')} total pencarian · ${stats.uniqueQueries || 0} kata kunci`;
+  }
+
+  const distItems = Array.isArray(stats.distribution) ? stats.distribution.slice(0, 8) : [];
+  if (distBarsEl) {
+    if (distItems.length === 0) {
+      distBarsEl.innerHTML = '<div class="search-dist-empty">Belum ada data pencarian tercatat.</div>';
+    } else {
+      const maxCount = Math.max(...distItems.map((i) => Number(i.count || 0)), 1);
+      distBarsEl.innerHTML = distItems.map((item) => {
+        const barWidth = Math.max(8, Math.round((Number(item.count || 0) / maxCount) * 100));
+        return `
+          <button type="button" class="search-dist-row" data-q="${escapeHtml(item.query)}" title="Cari: ${escapeHtml(item.query)}">
+            <div class="search-dist-row-top">
+              <span class="search-dist-rank">#${item.rank}</span>
+              <span class="search-dist-query">${escapeHtml(item.label || item.query)}</span>
+              <span class="search-dist-meta">${item.count}x (${item.percentage}%)</span>
+            </div>
+            <div class="search-dist-track">
+              <div class="search-dist-fill" style="width:${barWidth}%"></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      distBarsEl.querySelectorAll('.search-dist-row[data-q]').forEach((row) => {
+        row.addEventListener('click', () => {
+          applySearchQuery(row.dataset.q);
+        });
+      });
+    }
+  }
+}
+
+const CLIENT_QUICK_REC_POOL = [
+  { query: 'destinasi wisata gratis di Maluku', label: 'Wisata Gratis Maluku', category: 'Gratis', fallbackCount: 2 },
+  { query: 'snorkeling di Sulawesi', label: 'Snorkeling Sulawesi', category: 'Aktivitas', fallbackCount: 32 },
+  { query: 'diving di Papua', label: 'Diving Papua', category: 'Aktivitas', fallbackCount: 7 },
+  { query: 'surfing di Bali', label: 'Surfing Bali', category: 'Aktivitas', fallbackCount: 15 },
+  { query: 'wisata murah di Sumatra', label: 'Wisata Murah Sumatra', category: 'Budget Hemat', fallbackCount: 40 },
+  { query: 'wisata murah di Kalimantan', label: 'Wisata Murah Kalimantan', category: 'Budget Hemat', fallbackCount: 26 },
+  { query: 'snorkeling pemula di Jawa', label: 'Snorkeling Pemula Jawa', category: 'Pemula', fallbackCount: 14 },
+  { query: 'diving di Sulawesi', label: 'Diving Sulawesi', category: 'Aktivitas', fallbackCount: 13 },
+  { query: 'Labuan Bajo', label: 'Labuan Bajo', category: 'Ikonik', fallbackCount: 1 },
+  { query: 'Bunaken', label: 'Taman Laut Bunaken', category: 'Ikonik', fallbackCount: 2 },
+  { query: 'Ngurtafur', label: 'Pasir Timbul Ngurtafur', category: 'Hidden Gem', fallbackCount: 1 },
+  { query: 'Wakatobi', label: 'Taman Nasional Wakatobi', category: 'Ikonik', fallbackCount: 3 },
+  { query: 'Derawan', label: 'Kepulauan Derawan', category: 'Hidden Gem', fallbackCount: 1 },
+  { query: 'Karimunjawa', label: 'Karimunjawa', category: 'Ikonik', fallbackCount: 1 },
+  { query: 'Banda Neira', label: 'Banda Neira Maluku', category: 'Hidden Gem', fallbackCount: 1 },
+  { query: 'Togean', label: 'Kepulauan Togean', category: 'Hidden Gem', fallbackCount: 3 }
+];
+
+async function buildClientQuickRecFallback(shuffle = false) {
+  let allDests = APP_STATE.allDestinations || [];
+  if (allDests.length === 0) {
+    try { allDests = await loadAllDestinations(); } catch (_) { allDests = []; }
+  }
+
+  let pool = CLIENT_QUICK_REC_POOL.map((item) => ({
+    query: item.query,
+    label: item.label,
+    category: item.category,
+    resultCount: item.fallbackCount
+  }));
+
+  if (shuffle) {
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+  }
+
+  const wilayahMap = {};
+  allDests.forEach((d) => {
+    const w = d.wilayah || 'Lainnya';
+    wilayahMap[w] = (wilayahMap[w] || 0) + 1;
+  });
+
+  const totalDest = allDests.length || 1;
+  const distribution = Object.entries(wilayahMap)
+    .sort((a, b) => b[1] - a[1])
+    .map(([wilayah, count], idx) => ({
+      rank: idx + 1,
+      label: wilayah,
+      query: wilayah,
+      count,
+      percentage: Math.round((count / totalDest) * 1000) / 10
+    }));
+
+  return {
+    totalDestinations: allDests.length,
+    totalPool: pool.length,
+    items: pool.slice(0, 5),
+    distribution
+  };
+}
+
+async function loadQuickRecommendations({ shuffle = false } = {}) {
+  try {
+    const shuffleParam = shuffle ? '&shuffle=1' : '';
+    const res = await fetch(`/api/recommendations/quick?limit=5${shuffleParam}&_v=${Date.now()}`);
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (!res.ok || !ct.includes('application/json')) {
+      throw new Error('Endpoint /api/recommendations/quick belum mengembalikan JSON');
+    }
+    const data = await res.json();
+    renderQuickRecommendations(data);
+  } catch (err) {
+    console.warn('Memakai fallback lokal untuk rekomendasi cepat:', err.message);
+    const fallbackData = await buildClientQuickRecFallback(shuffle);
+    renderQuickRecommendations(fallbackData);
+  }
+}
+
+function renderQuickRecommendations(data) {
+  if (!data) return;
+  const listEl = document.getElementById('quick-recommendations-list');
+  const distBarsEl = document.getElementById('quick-dist-bars');
+  const distTotalEl = document.getElementById('quick-dist-total');
+
+  const items = Array.isArray(data.items) ? data.items : [];
+  if (listEl && items.length > 0) {
+    listEl.innerHTML = items.map((item) => `
+      <button type="button" class="trending-tag quick-rec-tag" data-q="${escapeHtml(item.query)}" title="${escapeHtml(item.query)} · ${item.resultCount} destinasi (${escapeHtml(item.category)})">
+        <span class="popular-tag-label">${escapeHtml(item.label || item.query)}</span>
+        <span class="quick-count-pill">${item.resultCount}</span>
+      </button>
+    `).join('');
+
+    listEl.querySelectorAll('.trending-tag[data-q]').forEach((tag) => {
+      tag.addEventListener('click', () => {
+        applySearchQuery(tag.dataset.q);
+      });
+    });
+  }
+
+  if (distTotalEl) {
+    distTotalEl.textContent = `${Number(data.totalDestinations || 0).toLocaleString('id-ID')} destinasi · ${(data.distribution || []).length} wilayah`;
+  }
+
+  const distItems = Array.isArray(data.distribution) ? data.distribution : [];
+  if (distBarsEl) {
+    if (distItems.length === 0) {
+      distBarsEl.innerHTML = '<div class="search-dist-empty">Belum ada data distribusi wilayah.</div>';
+    } else {
+      const maxCount = Math.max(...distItems.map((i) => Number(i.count || 0)), 1);
+      distBarsEl.innerHTML = distItems.map((item) => {
+        const barWidth = Math.max(8, Math.round((Number(item.count || 0) / maxCount) * 100));
+        return `
+          <button type="button" class="search-dist-row quick-dist-row" data-q="${escapeHtml(item.query)}" title="Jelajahi destinasi di ${escapeHtml(item.label)}">
+            <div class="search-dist-row-top">
+              <span class="search-dist-rank quick-dist-rank">#${item.rank}</span>
+              <span class="search-dist-query">${escapeHtml(item.label)}</span>
+              <span class="search-dist-meta">${item.count} spot (${item.percentage}%)</span>
+            </div>
+            <div class="search-dist-track">
+              <div class="search-dist-fill quick-dist-fill" style="width:${barWidth}%"></div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      distBarsEl.querySelectorAll('.search-dist-row[data-q]').forEach((row) => {
+        row.addEventListener('click', () => {
+          applySearchQuery(row.dataset.q);
+        });
+      });
+    }
+  }
+}
 
 function parsePriceFilterClient(rawText) {
   let txt = (rawText || '').trim();
@@ -649,9 +882,17 @@ function matchesPriceFilterClient(d, priceFilter, priceType = 'total') {
     if (pc.op === 'eq' && !(targetVal === pc.value)) return false;
   }
   if (priceFilter.rest && priceFilter.rest.length >= 2) {
-    const blob = `${d.id} ${d.nama} ${d.lokasi} ${d.provinsi} ${d.wilayah} ${(d.aktivitas || []).join(' ')} ${(d.kuliner || []).map(c => `${c.nama} ${c.menuAndalan}`).join(' ')} ${(d.peralatan || []).map(e => e.nama).join(' ')} ${(d.fasilitas || []).join(' ')}`.toLowerCase();
-    const tokens = priceFilter.rest.split(/\s+/).filter(t => t.length >= 2);
-    if (!tokens.every(t => blob.includes(t))) return false;
+    const clientStopWords = new Set([
+      'untuk', 'dengan', 'dan', 'di', 'yang', 'ke', 'dari', 'tersedia', 'wisata', 'tempat',
+      'cari', 'saya', 'mau', 'ada', 'atau', 'dgn', 'buat', 'yg', 'lokasi', 'destinasi',
+      'rekomendasi', 'tolong', 'carikan', 'butuh', 'ingin', 'dong', 'apakah', 'spot',
+      'menyediakan', 'harga', 'biaya', 'range', 'kategori', 'budget', 'bujet', 'alat', 'sewa'
+    ]);
+    const blob = `${d.id} ${d.nama} ${d.lokasi} ${d.provinsi} ${d.wilayah} ${d.level || ''} ${d.jenisWisata || ''} ${(d.aktivitas || []).join(' ')} ${(d.kuliner || []).map(c => `${c.nama} ${c.menuAndalan}`).join(' ')} ${(d.peralatan || []).map(e => e.nama).join(' ')} ${(d.fasilitas || []).join(' ')}`.toLowerCase();
+    const tokens = priceFilter.rest
+      .split(/\s+/)
+      .filter(t => t.length >= 2 && !clientStopWords.has(t));
+    if (tokens.length > 0 && !tokens.every(t => blob.includes(t))) return false;
   }
   return true;
 }
@@ -666,8 +907,18 @@ function setupSearchAutocomplete(inputId, dropdownId) {
     let matches = [];
 
     if (!q) {
-      // Saat kosong / klik input, tampilkan pencarian paling sering dicari
-      matches = POPULAR_SEARCH_PRESETS.slice(0, 7);
+      // Saat kosong / klik input, tampilkan pencarian paling sering dicari secara live
+      if (LIVE_SEARCH_STATS && Array.isArray(LIVE_SEARCH_STATS.topSearches) && LIVE_SEARCH_STATS.topSearches.length > 0) {
+        matches = LIVE_SEARCH_STATS.topSearches.slice(0, 7).map((item) => ({
+          query: item.query,
+          title: item.label || item.query,
+          category: `${item.count}x (${item.percentage}%)`,
+          icon: "",
+          sub: `Peringkat #${item.rank} paling sering dicari · Klik untuk langsung mencari`
+        }));
+      } else {
+        matches = POPULAR_SEARCH_PRESETS.slice(0, 7);
+      }
     } else {
       let allDests = APP_STATE.allDestinations || [];
       if (allDests.length === 0) allDests = await loadAllDestinations();
@@ -933,7 +1184,7 @@ function applySearchQuery(query) {
   if (explorerInput) explorerInput.value = APP_STATE.query;
 
   switchTab('explorer');
-  executeSearch({ scrollToResults: true });
+  executeSearch({ scrollToResults: true, trackSearch: true });
 }
 
 // Search Forms (Hero Search & Explorer Search)
@@ -1006,7 +1257,7 @@ function initSearchForms() {
       if (explorerInput) explorerInput.value = APP_STATE.query;
 
       switchTab('explorer');
-      executeSearch({ scrollToResults: true });
+      executeSearch({ scrollToResults: true, trackSearch: true });
     });
   }
 
@@ -1023,7 +1274,7 @@ function initSearchForms() {
         APP_STATE.filters.rangeHarga = '';
       }
       APP_STATE.currentPage = 1;
-      executeSearch({ scrollToResults: true });
+      executeSearch({ scrollToResults: true, trackSearch: true });
     });
   }
 
@@ -1034,6 +1285,43 @@ function initSearchForms() {
       applySearchQuery(q);
     });
   });
+
+  // 4. Toggle Panel Distribusi Pencarian
+  const toggleDistBtn = document.getElementById('toggle-search-dist-btn');
+  const distPanel = document.getElementById('search-distribution-panel');
+  if (toggleDistBtn && distPanel) {
+    toggleDistBtn.addEventListener('click', () => {
+      const isHidden = distPanel.hidden;
+      distPanel.hidden = !isHidden;
+      toggleDistBtn.setAttribute('aria-expanded', String(isHidden));
+      toggleDistBtn.classList.toggle('active', isHidden);
+      if (isHidden) {
+        loadPopularSearches();
+      }
+    });
+  }
+
+  // 5. Rekomendasi Cepat: Acak & Toggle Distribusi
+  const refreshQuickBtn = document.getElementById('refresh-quick-recs-btn');
+  if (refreshQuickBtn) {
+    refreshQuickBtn.addEventListener('click', () => {
+      loadQuickRecommendations({ shuffle: true });
+    });
+  }
+
+  const toggleQuickDistBtn = document.getElementById('toggle-quick-dist-btn');
+  const quickDistPanel = document.getElementById('quick-distribution-panel');
+  if (toggleQuickDistBtn && quickDistPanel) {
+    toggleQuickDistBtn.addEventListener('click', () => {
+      const isHidden = quickDistPanel.hidden;
+      quickDistPanel.hidden = !isHidden;
+      toggleQuickDistBtn.setAttribute('aria-expanded', String(isHidden));
+      toggleQuickDistBtn.classList.toggle('active', isHidden);
+      if (isHidden) {
+        loadQuickRecommendations();
+      }
+    });
+  }
 }
 
 // Faceted Filter Events
@@ -1424,7 +1712,7 @@ function resetAllFilters() {
 // ==============================================================================
 // SEARCH CLIENT & PAGINATION ENGINE (SLIDE SELANJUTNYA)
 // ==============================================================================
-async function executeSearch({ scrollToResults = false } = {}) {
+async function executeSearch({ scrollToResults = false, trackSearch = false } = {}) {
   updateFilterBarState();
   const grid = document.getElementById('destinations-grid');
   const countLabel = document.getElementById('results-count-label');
@@ -1441,6 +1729,9 @@ async function executeSearch({ scrollToResults = false } = {}) {
 
   const params = new URLSearchParams();
   if (APP_STATE.query) params.set('q', APP_STATE.query);
+  if (trackSearch && APP_STATE.query && APP_STATE.query.trim().length >= 2) {
+    params.set('track', '1');
+  }
   if (APP_STATE.filters.rangeHarga) params.set('rangeHarga', APP_STATE.filters.rangeHarga);
   if (APP_STATE.filters.priceType) params.set('priceType', APP_STATE.filters.priceType);
   if (APP_STATE.filters.level) params.set('level', APP_STATE.filters.level);
@@ -1459,8 +1750,8 @@ async function executeSearch({ scrollToResults = false } = {}) {
 
     let finalResults = data.results || [];
     const clientPriceFilter = APP_STATE.query ? parsePriceFilterClient(APP_STATE.query) : null;
-    if (clientPriceFilter && clientPriceFilter.constraint) {
-      if (!(data.parsedQuery && data.parsedQuery.priceConstraint) && (APP_STATE.allDestinations || []).length > 0) {
+    if (clientPriceFilter && clientPriceFilter.constraint && !(data.parsedQuery && data.parsedQuery.priceConstraint)) {
+      if ((APP_STATE.allDestinations || []).length > 0) {
         finalResults = APP_STATE.allDestinations.filter(d => matchesPriceFilterClient(d, clientPriceFilter, APP_STATE.filters.priceType));
       } else {
         finalResults = finalResults.filter(d => matchesPriceFilterClient(d, clientPriceFilter, APP_STATE.filters.priceType));
@@ -1485,6 +1776,9 @@ async function executeSearch({ scrollToResults = false } = {}) {
 
     sortAndRenderResults();
     await renderRelatedRecommendations(data);
+    if (trackSearch && APP_STATE.query && APP_STATE.query.trim().length >= 2) {
+      loadPopularSearches();
+    }
     if (scrollToResults && countLabel) {
       countLabel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }

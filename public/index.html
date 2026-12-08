@@ -320,25 +320,56 @@
           </form>
 
           <div class="trending-bar hero-dock-trending">
-            <div class="trending-group">
+            <div class="trending-group" id="popular-searches-group">
               <span class="trending-label" style="color:#ff8a65;font-weight:800">Paling Sering Dicari:</span>
-              <button type="button" class="trending-tag popular-badge" data-q="snorkeling pemula budget 250rb ada alat">Snorkeling Pemula &le; 250rb</button>
-              <button type="button" class="trending-tag popular-badge" data-q="pantai pasir putih di Bali dan Lombok">Pantai Pasir Putih Bali &amp; Lombok</button>
-              <button type="button" class="trending-tag popular-badge" data-q="spot diving mahir sewa bcd dan tabung scuba">Diving Mahir + Sewa BCD</button>
-              <button type="button" class="trending-tag popular-badge" data-q="surfing pemula sewa papan selancar">Surfing Pemula + Papan</button>
-              <button type="button" class="trending-tag popular-badge" data-q="pulau eksotis hidden gem di Raja Ampat">Pulau Eksotis Raja Ampat</button>
-              <button type="button" class="trending-tag popular-badge" data-q="wisata maritim keluarga murah di Jawa">Wisata Maritim Murah di Jawa</button>
+              <div class="popular-searches-list" id="popular-searches-list">
+                <button type="button" class="trending-tag popular-badge" data-q="snorkeling pemula budget 250rb ada alat">Snorkeling Pemula &le; 250rb</button>
+                <button type="button" class="trending-tag popular-badge" data-q="snorkeling di Bali">Snorkeling di Bali</button>
+                <button type="button" class="trending-tag popular-badge" data-q="wisata murah di Jawa">Wisata Murah di Jawa</button>
+                <button type="button" class="trending-tag popular-badge" data-q="Raja Ampat">Raja Ampat</button>
+                <button type="button" class="trending-tag popular-badge" data-q="surfing pemula sewa papan selancar">Surfing Pemula + Papan</button>
+                <button type="button" class="trending-tag popular-badge" data-q="spot diving mahir sewa bcd dan tabung scuba">Diving Mahir + Sewa BCD</button>
+              </div>
+              <button type="button" class="trending-dist-toggle" id="toggle-search-dist-btn" aria-expanded="false" aria-controls="search-distribution-panel" title="Lihat grafik distribusi pencarian">
+                Distribusi
+              </button>
             </div>
 
-            <div class="trending-group">
+            <div class="search-distribution-panel" id="search-distribution-panel" hidden>
+              <div class="search-dist-header">
+                <span class="search-dist-title">Distribusi Pencarian Pengguna</span>
+                <span class="search-dist-total" id="search-dist-total">0 total pencarian</span>
+              </div>
+              <div class="search-dist-bars" id="search-dist-bars"></div>
+            </div>
+
+            <div class="trending-group" id="quick-recommendations-group">
               <span class="trending-label" style="color:#fcd34d;font-weight:800">
                 <svg class="svg-icon svg-icon-sm" aria-hidden="true"><use href="#icon-bulb" /></svg>
                 Rekomendasi Cepat:
               </span>
-              <button type="button" class="trending-tag" data-q="destinasi wisata gratis di Maluku">Wisata Gratis Maluku</button>
-              <button type="button" class="trending-tag" data-q="sunset dan kano di Labuan Bajo">Sunset &amp; Kano Labuan Bajo</button>
-              <button type="button" class="trending-tag" data-q="snorkeling terumbu karang di Bunaken">Terumbu Karang Bunaken</button>
-              <button type="button" class="trending-tag" data-q="pantai pasir timbul Ngurtafur">Pasir Timbul Ngurtafur</button>
+              <div class="popular-searches-list" id="quick-recommendations-list">
+                <button type="button" class="trending-tag" data-q="destinasi wisata gratis di Maluku">Wisata Gratis Maluku</button>
+                <button type="button" class="trending-tag" data-q="Labuan Bajo">Labuan Bajo</button>
+                <button type="button" class="trending-tag" data-q="Bunaken">Taman Laut Bunaken</button>
+                <button type="button" class="trending-tag" data-q="Ngurtafur">Pasir Timbul Ngurtafur</button>
+              </div>
+              <div class="trending-group-actions">
+                <button type="button" class="trending-dist-toggle quick-action-btn" id="refresh-quick-recs-btn" title="Tampilkan rekomendasi cepat lainnya dari RDF">
+                  Acak
+                </button>
+                <button type="button" class="trending-dist-toggle quick-action-btn" id="toggle-quick-dist-btn" aria-expanded="false" aria-controls="quick-distribution-panel" title="Lihat distribusi destinasi rekomendasi per wilayah">
+                  Distribusi
+                </button>
+              </div>
+            </div>
+
+            <div class="search-distribution-panel quick-distribution-panel" id="quick-distribution-panel" hidden>
+              <div class="search-dist-header">
+                <span class="search-dist-title quick-dist-title">Distribusi Destinasi Rekomendasi per Wilayah (RDF)</span>
+                <span class="search-dist-total" id="quick-dist-total">0 destinasi</span>
+              </div>
+              <div class="search-dist-bars" id="quick-dist-bars"></div>
             </div>
           </div>
         </div>

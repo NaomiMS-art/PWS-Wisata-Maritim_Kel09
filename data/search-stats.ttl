@@ -1,0 +1,63 @@
+# ==============================================================================
+# Statistik Pencarian Pengguna (RDF/Turtle - Semantic Web Knowledge Base)
+# Disimpan sebagai triple RDF menggunakan ontologi maritim:StatistikPencarian
+# ==============================================================================
+
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix maritim: <http://wisatamaritim.id/ontology#> .
+@prefix data: <http://wisatamaritim.id/resource/> .
+
+maritim:StatistikPencarian a owl:Class ;
+    rdfs:label "Statistik Pencarian Pengguna"@id ;
+    rdfs:comment "Catatan frekuensi kata kunci yang dicari pengguna pada mesin pencari wisata maritim."@id .
+
+data:Pencarian_snorkeling_pemula_budget_250rb_ada_alat a maritim:StatistikPencarian ;
+    maritim:kunciNormalisasi "snorkeling pemula budget 250rb ada alat"^^xsd:string ;
+    maritim:kataKunci "snorkeling pemula budget 250rb ada alat"^^xsd:string ;
+    maritim:labelPencarian "Snorkeling Pemula <= 250rb"^^xsd:string ;
+    maritim:jumlahPencarian "18"^^xsd:integer ;
+    maritim:jumlahHasilTerakhir "0"^^xsd:integer ;
+    maritim:terakhirDicari "2026-12-08T15:37:41.520Z"^^xsd:dateTime .
+
+data:Pencarian_snorkeling_di_bali a maritim:StatistikPencarian ;
+    maritim:kunciNormalisasi "snorkeling di bali"^^xsd:string ;
+    maritim:kataKunci "snorkeling di Bali"^^xsd:string ;
+    maritim:labelPencarian "Snorkeling di Bali"^^xsd:string ;
+    maritim:jumlahPencarian "15"^^xsd:integer ;
+    maritim:jumlahHasilTerakhir "0"^^xsd:integer ;
+    maritim:terakhirDicari "2026-12-08T15:37:41.520Z"^^xsd:dateTime .
+
+data:Pencarian_wisata_murah_di_jawa a maritim:StatistikPencarian ;
+    maritim:kunciNormalisasi "wisata murah di jawa"^^xsd:string ;
+    maritim:kataKunci "wisata murah di Jawa"^^xsd:string ;
+    maritim:labelPencarian "Wisata Murah di Jawa"^^xsd:string ;
+    maritim:jumlahPencarian "13"^^xsd:integer ;
+    maritim:jumlahHasilTerakhir "0"^^xsd:integer ;
+    maritim:terakhirDicari "2026-12-08T15:37:41.520Z"^^xsd:dateTime .
+
+data:Pencarian_raja_ampat a maritim:StatistikPencarian ;
+    maritim:kunciNormalisasi "raja ampat"^^xsd:string ;
+    maritim:kataKunci "Raja Ampat"^^xsd:string ;
+    maritim:labelPencarian "Raja Ampat"^^xsd:string ;
+    maritim:jumlahPencarian "11"^^xsd:integer ;
+    maritim:jumlahHasilTerakhir "0"^^xsd:integer ;
+    maritim:terakhirDicari "2026-12-08T15:37:41.520Z"^^xsd:dateTime .
+
+data:Pencarian_surfing_pemula_sewa_papan_selancar a maritim:StatistikPencarian ;
+    maritim:kunciNormalisasi "surfing pemula sewa papan selancar"^^xsd:string ;
+    maritim:kataKunci "surfing pemula sewa papan selancar"^^xsd:string ;
+    maritim:labelPencarian "Surfing Pemula + Papan"^^xsd:string ;
+    maritim:jumlahPencarian "9"^^xsd:integer ;
+    maritim:jumlahHasilTerakhir "0"^^xsd:integer ;
+    maritim:terakhirDicari "2026-12-08T15:37:41.520Z"^^xsd:dateTime .
+
+data:Pencarian_spot_diving_mahir_sewa_bcd_dan_tabung_scuba a maritim:StatistikPencarian ;
+    maritim:kunciNormalisasi "spot diving mahir sewa bcd dan tabung scuba"^^xsd:string ;
+    maritim:kataKunci "spot diving mahir sewa bcd dan tabung scuba"^^xsd:string ;
+    maritim:labelPencarian "Diving Mahir + Sewa BCD"^^xsd:string ;
+    maritim:jumlahPencarian "7"^^xsd:integer ;
+    maritim:jumlahHasilTerakhir "0"^^xsd:integer ;
+    maritim:terakhirDicari "2026-12-08T15:37:41.520Z"^^xsd:dateTime .
